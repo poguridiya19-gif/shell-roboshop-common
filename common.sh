@@ -8,6 +8,9 @@ LOGS_FOLDER="/var/log/shell-roboshop"
 SCRIPT_NAME=$( echo $0 | cut -d "." -f1 )
 LOG_FILE="$LOGS_FOLDER/$SCRIPT_NAME.log" # /var/log/shell-script/16-logs.log
 START_TIME=$(date +%s)
+SCRIPT_DIR=$PWD
+MONGODB_HOST=mongodb.poguri.fun
+MYSQL_HOST=mysql.poguri.fun
 
 mkdir -p $LOGS_FOLDER
 echo "Script started executed at: $(date)" | tee -a $LOG_FILE
@@ -28,7 +31,76 @@ VALIDATE(){ # functions receive inputs through args just like shell script args
     fi
 }
 
+app_setup(){
+
+    id roboshop &>>$LOG_FILE
+    if [ $? -ne 0 ]; then
+       useradd --system --home /app --shell /sbin/nologin --comment "roboshop system user" roboshop &>>$LOG_FILE
+       VALIDATE $? "creating system user"
+    else
+       echo -e "user already exist ... $Y SKIPPING $N"
+    fi
+
+    mkdir -p /app &>>$LOG_FILE
+    VALIDATE $? "creating app directory"
+
+    curl -o /tmp/$app_name.zip https://roboshop-artifacts.s3.amazonaws.com/$app_name-v3.zip &>>$LOG_FILE
+    VALIDATE $? "downloading $app_name application"
+
+    cd /app &>>$LOG_FILE
+    VALIDATE $? "changing  to app directory"
+
+    rm -rf /app/* 
+    VALIDATE $? "removing existing code"
+
+    unzip /tmp/$app_name.zip &>>$LOG_FILE
+    VALIDATE $? "unzip $app_name"
+
+}
+
+nodejs_setup(){
+
+    dnf module disable nodejs -y &>>$LOG_FILE
+    VALIDATE $? "disabling node js"
+
+    dnf module enable nodejs:20 -y &>>$LOG_FILE
+    VALIDATE $? "Enabling node js"
+
+    dnf install nodejs -y &>>$LOG_FILE
+    VALIDATE $? "Installing nodejs"
+
+    npm install &>>$LOG_FILE
+    VALIDATE $? "install dependencies"
+
+}
+
+python_setup(){
+    
+    dnf install python3 gcc python3-devel -y &>>$LOG_FILE
+    VALIDATE $? "Installing Python Dependencies"
+    pip3 install -r requirements.txt &>>$LOG_FILE
+    VALIDATE $? "installing phthon requirements"
+}
+
+systemd_setup(){
+
+    cp $SCRIPT_DIR/$app_name.service /etc/systemd/system/$app_name.service 
+    VALIDATE $? "copy systemctl service"
+
+    systemctl daemon-reload 
+    systemctl enable $app_name &>>$LOG_FILE
+    VALIDATE $? "enable $app_name" 
+
+}
+
+app_restart(){
+
+    systemctl restart $app_name 
+    VALIDATE $? "restarted $app_name"
+}
+
 print_total_time(){
+
     END_TIME=$(date +%s)
     TOTAL_TIME=$(( $END_TIME - $START_TIME ))
     echo -e "Script executed in: $Y $TOTAL_TIME Seconds $N"
