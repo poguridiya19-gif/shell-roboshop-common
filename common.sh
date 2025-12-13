@@ -82,6 +82,15 @@ python_setup(){
     VALIDATE $? "installing phthon requirements"
 }
 
+java_setup(){
+    dnf install maven -y &>>$LOG_FILE
+    VALIDATE $? "Installing maven"
+    mvn clean package &>>$LOG_FILE
+    VALIDATE $? "Building Maven Project"
+    mv target/shipping-1.0.jar shipping.jar &>>$LOG_FILE
+    VALIDATE $? "Renaming Jar File"
+}
+
 systemd_setup(){
 
     cp $SCRIPT_DIR/$app_name.service /etc/systemd/system/$app_name.service 
