@@ -16,7 +16,7 @@ VALIDATE $? "copy mongo repo"
 dnf install mongodb-mongosh -y &>>$LOG_FILE
 VALIDATE $? "install mongo client"
 
-INDEX=$(mongosh $MONGODB_HOST --quiet --eval "db.get Mongo().get Db names(). index of ('catalogue')")
+INDEX=$(mongosh $MONGODB_HOST --quiet --eval "db.getMongo().getDbnames(). indexof ('catalogue')")
 if [ $? -le 0 ]; then
    mongosh --host $MONGODB_HOST </app/db/master-data.js &>>$LOG_FILE
    VALIDATE $? "load catalogue products"
