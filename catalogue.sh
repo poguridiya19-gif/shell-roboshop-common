@@ -4,7 +4,7 @@ source ./common.sh
 check_root
 
 app_name=catalogue
-$MONGODB_HOST
+
 
 app_setup
 nodejs_setup
@@ -16,7 +16,7 @@ VALIDATE $? "copy mongo repo"
 dnf install mongodb-mongosh -y &>>$LOG_FILE
 VALIDATE $? "install mongo client"
 
-INDEX=$(mongosh $MONGODB_HOST --quiet --eval "db.getMongo().getDbnames(). indexof ('catalogue')")
+INDEX=$(mongosh  mongodb.poguri.fun --quiet --eval "db.getMongo().getDbnames(). indexof ('catalogue')")
 if [ $? -le 0 ]; then
    mongosh --host $MONGODB_HOST </app/db/master-data.js &>>$LOG_FILE
    VALIDATE $? "load catalogue products"
